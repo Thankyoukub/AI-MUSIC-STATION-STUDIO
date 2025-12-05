@@ -1,0 +1,2205 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <title>WaveGen Studio – PRESET + DRAG + LRC</title>
+  <style>
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    :root {
+      --bg-dark: #020617;
+      --bg-panel: #020617;
+      --bg-sidebar: #020617;
+      --bg-main: #020617;
+      --border-subtle: #111827;
+      --text-main: #e5e7eb;
+      --text-muted: #9ca3af;
+      --accent: #22c55e;
+      --danger: #ef4444;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+        sans-serif;
+      background: var(--bg-dark);
+      color: var(--text-main);
+      height: 100vh;
+      display: flex;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+    }
+
+    /* TOP BAR */
+    .top-bar {
+      height: 52px;
+      background: #020617;
+      border-bottom: 1px solid #111827;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      gap: 12px;
+    }
+
+    .logo {
+      font-weight: 700;
+      font-size: 16px;
+      color: #e5e7eb;
+    }
+
+    .player-controls {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      max-width: 650px;
+    }
+
+    #playPauseBtn {
+      width: 32px;
+      height: 32px;
+      border-radius: 999px;
+      border: none;
+      background: #111827;
+      color: #e5e7eb;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #playPauseBtn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    #seekBar {
+      flex: 1;
+      accent-color: var(--accent);
+    }
+
+    #timeLabel {
+      font-size: 12px;
+      color: var(--text-muted);
+      min-width: 110px;
+      text-align: right;
+    }
+
+    .record-btn {
+      border-radius: 999px;
+      border: none;
+      padding: 6px 14px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--danger);
+      color: white;
+      cursor: pointer;
+      transition: box-shadow 0.15s ease, transform 0.1s ease, opacity 0.15s ease;
+    }
+
+    .record-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    .record-btn:not(:disabled):hover {
+      transform: translateY(-1px);
+      box-shadow: 0 0 0 6px rgba(239, 68, 68, 0.25);
+    }
+
+    .main {
+      flex: 1;
+      display: flex;
+      min-height: 0;
+    }
+
+    /* SIDEBAR */
+    .sidebar {
+      width: 310px;
+      background: var(--bg-sidebar);
+      border-right: 1px solid var(--border-subtle);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      overflow-y: auto;
+    }
+
+    .app-title {
+      margin: 0;
+      font-size: 17px;
+      color: #e0f2fe;
+    }
+
+    .app-subtitle {
+      margin: 0 0 8px;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .panel {
+      background: #020617;
+      border-radius: 8px;
+      border: 1px solid #111827;
+      padding: 10px 10px 12px;
+    }
+
+    .panel h3 {
+      margin: 0 0 8px;
+      font-size: 12px;
+      color: #e5e7eb;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-bottom: 8px;
+      font-size: 11px;
+    }
+
+    .field span.label {
+      color: var(--text-muted);
+    }
+
+    .field-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .field-row .field {
+      flex: 1;
+    }
+
+    .toggle {
+      flex-direction: row;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 6px;
+    }
+
+    input[type="file"],
+    select,
+    input[type="text"],
+    textarea {
+      background: #020617;
+      border-radius: 6px;
+      border: 1px solid #1f2937;
+      color: var(--text-main);
+      font-size: 11px;
+      padding: 6px 8px;
+    }
+
+    textarea {
+      resize: vertical;
+    }
+
+    input[type="color"] {
+      padding: 0;
+      border-radius: 4px;
+      width: 100%;
+      height: 26px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+    }
+
+    .small {
+      font-size: 11px;
+    }
+
+    .hint {
+      color: var(--text-muted);
+    }
+
+    .filename {
+      color: #e5e7eb;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 4px;
+    }
+
+    .tab {
+      flex: 1;
+      border-radius: 6px;
+      padding: 4px;
+      font-size: 11px;
+      border: none;
+      cursor: pointer;
+      background: #020617;
+      color: var(--text-muted);
+      border: 1px solid #111827;
+    }
+
+    .tab.active {
+      background: #0f172a;
+      color: #e5e7eb;
+      border-color: #1d283a;
+    }
+
+    .tab-panels {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .tab-panel {
+      display: none;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    .export-panel {
+      margin-top: auto;
+    }
+
+    .pill {
+      background: #020617;
+      border-radius: 999px;
+      padding: 4px 10px;
+      border: 1px solid #1f2937;
+      font-size: 11px;
+    }
+
+    .pill-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .pill-choice {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: #020617;
+      border-radius: 999px;
+      padding: 2px 8px;
+      border: 1px solid #1f2937;
+      cursor: pointer;
+    }
+
+    .pill-choice input {
+      margin: 0;
+    }
+
+    .secondary-btn,
+    .preset-btn {
+      width: 100%;
+      margin-top: 6px;
+      padding: 6px 0;
+      border-radius: 999px;
+      border: 1px solid #1f2937;
+      background: #020617;
+      color: var(--text-muted);
+      font-size: 11px;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .preset-btn {
+      width: auto;
+      padding: 5px 10px;
+      border-radius: 999px;
+    }
+
+    .preset-btn:hover {
+      background: #0f172a;
+      color: #e5e7eb;
+      border-color: #22c55e55;
+    }
+
+    .secondary-btn:hover {
+      background: #020617;
+      color: #e5e7eb;
+      border-color: #374151;
+    }
+
+    /* VISUALIZER AREA */
+    .visualizer-area {
+      flex: 1;
+      background: var(--bg-main);
+      display: flex;
+      padding: 12px;
+      min-width: 0;
+    }
+
+    .canvas-wrapper {
+      position: relative;
+      flex: 1;
+      border-radius: 12px;
+      border: 1px solid #111827;
+      overflow: hidden;
+      background: #020617;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #visualizerCanvas {
+      display: block;
+      background: transparent;
+      cursor: default;
+    }
+
+    .center-message {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+      pointer-events: none;
+      text-align: center;
+      gap: 2px;
+    }
+
+    .center-message .icon {
+      font-size: 32px;
+      margin-bottom: 4px;
+    }
+
+    .center-message .text-main {
+      font-size: 14px;
+    }
+
+    .center-message .text-sub {
+      font-size: 11px;
+    }
+
+    .sidebar::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .sidebar::-webkit-scrollbar-track {
+      background: #020617;
+    }
+
+    .sidebar::-webkit-scrollbar-thumb {
+      background: #1f2937;
+      border-radius: 999px;
+    }
+
+    .radio-row {
+      display: flex;
+      gap: 8px;
+      font-size: 11px;
+    }
+
+    .radio-row label {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    .drag-hint {
+      font-size: 10px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .lyrics-status {
+      font-size: 10px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- TOP BAR -->
+    <header class="top-bar">
+      <div class="logo">WaveGen Studio (Preset + Drag + LRC)</div>
+
+      <div class="player-controls">
+        <button id="playPauseBtn" disabled>▶</button>
+        <input type="range" id="seekBar" min="0" max="100" value="0" />
+        <span id="timeLabel">0:00 / 0:00</span>
+      </div>
+
+      <button id="recordBtn" class="record-btn" disabled>
+        ● START RECORD / EXPORT
+      </button>
+    </header>
+
+    <!-- MAIN AREA -->
+    <div class="main">
+      <!-- SIDEBAR -->
+      <aside class="sidebar">
+        <h2 class="app-title">WaveGen Studio</h2>
+        <p class="app-subtitle">Audio → Visualizer Video (AI MUSIC STATION)</p>
+
+        <!-- AUDIO -->
+        <section class="panel">
+          <h3>Audio Source (MP3)</h3>
+          <input type="file" id="fileInput" accept="audio/*" />
+          <p class="hint small">อัปโหลดไฟล์เสียง (MP3 / WAV ฯลฯ)</p>
+          <p class="filename small" id="fileName">ยังไม่ได้เลือกไฟล์</p>
+        </section>
+
+        <!-- PRESETS -->
+        <section class="panel">
+          <h3>Preset Panel</h3>
+          <div class="pill-row">
+            <button class="preset-btn" data-preset="yt-lofi">
+              🎧 YouTube Lofi 16:9
+            </button>
+            <button class="preset-btn" data-preset="tiktok">
+              📱 TikTok 9:16
+            </button>
+            <button class="preset-btn" data-preset="square-lyrics">
+              ⬜ Square Lyrics 1:1
+            </button>
+          </div>
+          <p class="small hint">
+            กด Preset เพื่อตั้งค่า Aspect Ratio + Layout ตัวหนังสือ + Progress Bar ให้พร้อมใช้
+          </p>
+        </section>
+
+        <!-- TABS -->
+        <div class="tabs">
+          <button class="tab active" data-tab="style">Canvas</button>
+          <button class="tab" data-tab="effect">Effect</button>
+          <button class="tab" data-tab="text">Text</button>
+          <button class="tab" data-tab="lyrics">Lyrics</button>
+          <button class="tab" data-tab="progress">Progress</button>
+        </div>
+
+        <div class="tab-panels">
+          <!-- STYLE / CANVAS TAB -->
+          <section class="panel tab-panel active" id="tab-style">
+            <h3>Canvas & Background</h3>
+
+            <div class="field">
+              <span class="label">Background Type</span>
+              <div class="radio-row">
+                <label>
+                  <input
+                    type="radio"
+                    name="bgType"
+                    value="color"
+                    checked
+                  />Color
+                </label>
+                <label>
+                  <input type="radio" name="bgType" value="image" />Image
+                </label>
+                <label>
+                  <input type="radio" name="bgType" value="video" />Video
+                </label>
+              </div>
+            </div>
+
+            <label class="field">
+              <span class="label">Base Color</span>
+              <input type="color" id="backgroundColor" value="#020617" />
+            </label>
+
+            <label class="field">
+              <span class="label">Background Image</span>
+              <input type="file" id="bgImageInput" accept="image/*" />
+            </label>
+
+            <label class="field">
+              <span class="label">Background Video</span>
+              <input type="file" id="bgVideoInput" accept="video/*" />
+            </label>
+
+            <label class="field">
+              <span class="label">Aspect Ratio</span>
+              <select id="aspectRatio">
+                <option value="16:9" selected>16:9 (YouTube)</option>
+                <option value="1:1">1:1 (Square)</option>
+                <option value="9:16">9:16 (TikTok / Reels)</option>
+              </select>
+            </label>
+          </section>
+
+          <!-- EFFECT TAB -->
+          <section class="panel tab-panel" id="tab-effect">
+            <h3>Effect Layer</h3>
+            <label class="field toggle">
+              <input type="checkbox" id="effectEnabled" />
+              <span>Enable Effect Layer</span>
+            </label>
+            <label class="field">
+              <span class="label">Pulse Intensity</span>
+              <input
+                type="range"
+                id="pulseIntensity"
+                min="0"
+                max="1"
+                step="0.05"
+                value="0.3"
+              />
+            </label>
+            <p class="small hint">
+              * เพิ่มแสงฟุ้งตามความดังของเพลง ให้รู้สึกว่า “จอเต้นตามบีต”
+            </p>
+          </section>
+
+          <!-- TEXT TAB -->
+          <section class="panel tab-panel" id="tab-text">
+            <h3>Main Title</h3>
+            <label class="field toggle">
+              <input type="checkbox" id="showMainTitle" />
+              <span>Enable Main Title</span>
+            </label>
+            <input
+              type="text"
+              id="mainTitle"
+              placeholder="ชื่อเพลง / ชื่อช่อง"
+            />
+            <div class="field-row">
+              <label class="field">
+                <span class="label">Font</span>
+                <select id="mainFont">
+                  <option value="system-ui">System</option>
+                  <option value="serif">Serif</option>
+                  <option value="monospace">Mono</option>
+                </select>
+              </label>
+              <label class="field">
+                <span class="label">Size</span>
+                <input
+                  type="range"
+                  id="mainSize"
+                  min="16"
+                  max="64"
+                  step="1"
+                  value="28"
+                />
+              </label>
+            </div>
+            <label class="field">
+              <span class="label">Color</span>
+              <input type="color" id="mainColor" value="#e5e7eb" />
+            </label>
+            <label class="field toggle">
+              <input type="checkbox" id="mainShadow" checked />
+              <span>Shadow</span>
+            </label>
+
+            <h3>Subtitle</h3>
+            <label class="field toggle">
+              <input type="checkbox" id="showSubtitle" />
+              <span>Enable Subtitle</span>
+            </label>
+            <input
+              type="text"
+              id="subtitle"
+              placeholder="Artist / Description"
+            />
+            <div class="field-row">
+              <label class="field">
+                <span class="label">Font</span>
+                <select id="subFont">
+                  <option value="system-ui">System</option>
+                  <option value="serif">Serif</option>
+                  <option value="monospace">Mono</option>
+                </select>
+              </label>
+              <label class="field">
+                <span class="label">Size</span>
+                <input
+                  type="range"
+                  id="subSize"
+                  min="12"
+                  max="48"
+                  step="1"
+                  value="20"
+                />
+              </label>
+            </div>
+            <label class="field">
+              <span class="label">Color</span>
+              <input type="color" id="subColor" value="#9ca3af" />
+            </label>
+            <label class="field toggle">
+              <input type="checkbox" id="subShadow" checked />
+              <span>Shadow</span>
+            </label>
+
+            <h3>Tagline</h3>
+            <label class="field toggle">
+              <input type="checkbox" id="showTagline" />
+              <span>Enable Tagline</span>
+            </label>
+            <input
+              type="text"
+              id="taglineText"
+              placeholder="เช่น: AI GENERATED · LOFI · NIGHT VIBES"
+            />
+            <div class="field-row">
+              <label class="field">
+                <span class="label">Font</span>
+                <select id="taglineFont">
+                  <option value="system-ui">System</option>
+                  <option value="serif">Serif</option>
+                  <option value="monospace">Mono</option>
+                </select>
+              </label>
+              <label class="field">
+                <span class="label">Size</span>
+                <input
+                  type="range"
+                  id="taglineSize"
+                  min="10"
+                  max="32"
+                  step="1"
+                  value="14"
+                />
+              </label>
+            </div>
+            <label class="field">
+              <span class="label">Color</span>
+              <input type="color" id="taglineColor" value="#cbd5f5" />
+            </label>
+            <label class="field toggle">
+              <input type="checkbox" id="taglineShadow" checked />
+              <span>Shadow</span>
+            </label>
+
+            <h3>Corner Label</h3>
+            <label class="field toggle">
+              <input type="checkbox" id="showLabel" />
+              <span>Enable Corner Label</span>
+            </label>
+            <input
+              type="text"
+              id="labelText"
+              placeholder="เช่น: AI MUSIC STATION / LIVE / 4K"
+            />
+            <div class="field-row">
+              <label class="field">
+                <span class="label">Font</span>
+                <select id="labelFont">
+                  <option value="system-ui">System</option>
+                  <option value="serif">Serif</option>
+                  <option value="monospace">Mono</option>
+                </select>
+              </label>
+              <label class="field">
+                <span class="label">Size</span>
+                <input
+                  type="range"
+                  id="labelSize"
+                  min="10"
+                  max="28"
+                  step="1"
+                  value="13"
+                />
+              </label>
+            </div>
+            <label class="field">
+              <span class="label">Color</span>
+              <input type="color" id="labelColor" value="#fef9c3" />
+            </label>
+            <label class="field toggle">
+              <input type="checkbox" id="labelShadow" checked />
+              <span>Shadow</span>
+            </label>
+
+            <p class="drag-hint">
+              💡 ลาก Main Title / Subtitle / Tagline / Corner Label บน Canvas ด้วยเมาส์ได้เลย
+            </p>
+          </section>
+
+          <!-- LYRICS TAB -->
+          <section class="panel tab-panel" id="tab-lyrics">
+            <h3>Lyrics / Karaoke (LRC)</h3>
+            <label class="field toggle">
+              <input type="checkbox" id="showLyrics" />
+              <span>Show Lyrics</span>
+            </label>
+            <textarea
+              id="lyricsText"
+              rows="6"
+              placeholder="[00:00.00] Paste lyrics in [mm:ss.xx] format&#10;[00:04.00] Start singing here&#10;[00:08.00] Next line..."
+            ></textarea>
+
+            <div class="field-row">
+              <button type="button" id="syncNextBtn" class="secondary-btn">
+                ⏱ Sync Next Line
+              </button>
+              <button type="button" id="clearTimingBtn" class="secondary-btn">
+                Clear Timing
+              </button>
+            </div>
+            <p class="lyrics-status">
+              Current Time: <span id="lrcCurrentTime">[00:00.00]</span> ·
+              <span id="lrcLinesCount">0 lines</span>
+            </p>
+
+            <h3>Appearance</h3>
+            <div class="field-row">
+              <label class="field">
+                <span class="label">Font</span>
+                <select id="lyricsFont">
+                  <option value="system-ui">System</option>
+                  <option value="serif">Serif</option>
+                  <option value="monospace">Mono</option>
+                </select>
+              </label>
+              <label class="field">
+                <span class="label">Size</span>
+                <input
+                  type="range"
+                  id="lyricsSize"
+                  min="12"
+                  max="64"
+                  step="1"
+                  value="18"
+                />
+              </label>
+            </div>
+            <div class="field-row">
+              <label class="field">
+                <span class="label">Align</span>
+                <select id="lyricsAlign">
+                  <option value="center" selected>Center</option>
+                  <option value="left">Left</option>
+                  <option value="right">Right</option>
+                </select>
+              </label>
+              <label class="field">
+                <span class="label">Rotation (°)</span>
+                <input
+                  type="range"
+                  id="lyricsRotation"
+                  min="-30"
+                  max="30"
+                  step="1"
+                  value="0"
+                />
+              </label>
+            </div>
+            <label class="field">
+              <span class="label">Color</span>
+              <input type="color" id="lyricsColor" value="#f9fafb" />
+            </label>
+            <label class="field toggle">
+              <input type="checkbox" id="lyricsShadow" checked />
+              <span>Shadow</span>
+            </label>
+            <label class="field">
+              <span class="label">Position</span>
+              <select id="lyricsPosition">
+                <option value="bottom">Bottom</option>
+                <option value="center">Center</option>
+                <option value="top">Top</option>
+              </select>
+            </label>
+            <label class="field">
+              <span class="label">Offset X</span>
+              <input
+                type="range"
+                id="lyricsOffsetX"
+                min="-2000"
+                max="2000"
+                step="5"
+                value="0"
+              />
+            </label>
+            <label class="field">
+              <span class="label">Offset Y</span>
+              <input
+                type="range"
+                id="lyricsOffsetY"
+                min="-2000"
+                max="2000"
+                step="5"
+                value="-40"
+              />
+            </label>
+            <p class="drag-hint">
+              💡 ลากกล่อง Lyrics บน Canvas เพื่อย้ายตำแหน่งได้อิสระ
+            </p>
+          </section>
+
+          <!-- PROGRESS TAB -->
+          <section class="panel tab-panel" id="tab-progress">
+            <h3>Progress Bar</h3>
+            <label class="field toggle">
+              <input type="checkbox" id="showProgressBar" />
+              <span>Enable Progress Bar</span>
+            </label>
+            <label class="field">
+              <span class="label">Style</span>
+              <select id="progressStyle">
+                <option value="line">Line</option>
+                <option value="bar">Bar</option>
+              </select>
+            </label>
+            <div class="field-row">
+              <label class="field">
+                <span class="label">Track Color</span>
+                <input type="color" id="trackColor" value="#1f2937" />
+              </label>
+              <label class="field">
+                <span class="label">Progress Color</span>
+                <input type="color" id="progressColor" value="#22c55e" />
+              </label>
+            </div>
+            <label class="field">
+              <span class="label">Scale (Thickness)</span>
+              <input
+                type="range"
+                id="progressScale"
+                min="0.5"
+                max="3"
+                step="0.1"
+                value="1"
+              />
+            </label>
+            <label class="field">
+              <span class="label">Glow Blur</span>
+              <input
+                type="range"
+                id="progressGlowBlur"
+                min="0"
+                max="30"
+                step="1"
+                value="12"
+              />
+            </label>
+            <label class="field">
+              <span class="label">Position</span>
+              <select id="progressPosition">
+                <option value="bottom">Bottom</option>
+                <option value="top">Top</option>
+              </select>
+            </label>
+          </section>
+        </div>
+
+        <!-- EXPORT SETTINGS -->
+        <section class="panel export-panel">
+          <h3>EXPORT SETTINGS</h3>
+          <p class="field">
+            <span class="label">Format</span>
+            <span class="pill">WebM (Browser Default)</span>
+          </p>
+
+          <label class="field">
+            <span class="label">Frame Rate</span>
+            <div class="pill-row">
+              <label class="pill-choice">
+                <input type="radio" name="fps" value="30" checked />
+                <span>30 FPS</span>
+              </label>
+              <label class="pill-choice">
+                <input type="radio" name="fps" value="60" />
+                <span>60 FPS</span>
+              </label>
+            </div>
+          </label>
+
+          <label class="field">
+            <span class="label">Quality (Bitrate)</span>
+            <select id="qualitySelect">
+              <option value="4000000">Medium (4 Mbps)</option>
+              <option value="8000000" selected>High (8 Mbps)</option>
+              <option value="16000000">Ultra (16 Mbps)</option>
+            </select>
+          </label>
+
+          <button id="resetBtn" class="secondary-btn">Reset to Defaults</button>
+        </section>
+      </aside>
+
+      <!-- VISUALIZER AREA -->
+      <section class="visualizer-area">
+        <div class="canvas-wrapper">
+          <canvas id="visualizerCanvas"></canvas>
+          <div class="center-message" id="centerMessage">
+            <div class="icon">🎵</div>
+            <div class="text-main">Upload an MP3 to start</div>
+            <div class="text-sub">
+              Select a file from the panel on the left
+            </div>
+          </div>
+        </div>
+
+        <audio id="audio" hidden></audio>
+        <video id="bgVideo" hidden muted loop playsinline></video>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    // ========= CONSTANT WAVE SETTINGS (ไม่มี UI แล้ว) =========
+    const WAVE = {
+      styleType: "line",       // ใช้ Line Wave แบบเดียว
+      color: "#ffffff",        // สีขาว
+      glowColor: "#22c55e",    // Glow เขียว
+      glowBlur: 20,
+      height: 1.4,
+      barWidth: 8,
+      smoothing: 0.8
+    };
+
+    // ========= BASIC DOM =========
+    const fileInput = document.getElementById("fileInput");
+    const fileNameLabel = document.getElementById("fileName");
+    const audio = document.getElementById("audio");
+    const canvas = document.getElementById("visualizerCanvas");
+    const centerMessage = document.getElementById("centerMessage");
+    const bgVideoEl = document.getElementById("bgVideo");
+
+    const playPauseBtn = document.getElementById("playPauseBtn");
+    const seekBar = document.getElementById("seekBar");
+    const timeLabel = document.getElementById("timeLabel");
+    const recordBtn = document.getElementById("recordBtn");
+    const resetBtn = document.getElementById("resetBtn");
+
+    const ctx = canvas.getContext("2d");
+
+    const tabButtons = document.querySelectorAll(".tab");
+    const tabPanels = document.querySelectorAll(".tab-panel");
+    const presetButtons = document.querySelectorAll(".preset-btn");
+
+    // Canvas / Background controls
+    const backgroundColorEl = document.getElementById("backgroundColor");
+    const bgImageInputEl = document.getElementById("bgImageInput");
+    const bgVideoInputEl = document.getElementById("bgVideoInput");
+    const aspectRatioEl = document.getElementById("aspectRatio");
+    const bgTypeRadios = document.querySelectorAll('input[name="bgType"]');
+
+    // Effect
+    const effectEnabledEl = document.getElementById("effectEnabled");
+    const pulseIntensityEl = document.getElementById("pulseIntensity");
+
+    // Text controls
+    const showMainTitleEl = document.getElementById("showMainTitle");
+    const mainTitleEl = document.getElementById("mainTitle");
+    const mainFontEl = document.getElementById("mainFont");
+    const mainSizeEl = document.getElementById("mainSize");
+    const mainColorEl = document.getElementById("mainColor");
+    const mainShadowEl = document.getElementById("mainShadow");
+
+    const showSubtitleEl = document.getElementById("showSubtitle");
+    const subtitleEl = document.getElementById("subtitle");
+    const subFontEl = document.getElementById("subFont");
+    const subSizeEl = document.getElementById("subSize");
+    const subColorEl = document.getElementById("subColor");
+    const subShadowEl = document.getElementById("subShadow");
+
+    const showTaglineEl = document.getElementById("showTagline");
+    const taglineTextEl = document.getElementById("taglineText");
+    const taglineFontEl = document.getElementById("taglineFont");
+    const taglineSizeEl = document.getElementById("taglineSize");
+    const taglineColorEl = document.getElementById("taglineColor");
+    const taglineShadowEl = document.getElementById("taglineShadow");
+
+    const showLabelEl = document.getElementById("showLabel");
+    const labelTextEl = document.getElementById("labelText");
+    const labelFontEl = document.getElementById("labelFont");
+    const labelSizeEl = document.getElementById("labelSize");
+    const labelColorEl = document.getElementById("labelColor");
+    const labelShadowEl = document.getElementById("labelShadow");
+
+    // Lyrics controls
+    const showLyricsEl = document.getElementById("showLyrics");
+    const lyricsTextEl = document.getElementById("lyricsText");
+    const lyricsFontEl = document.getElementById("lyricsFont");
+    const lyricsSizeEl = document.getElementById("lyricsSize");
+    const lyricsColorEl = document.getElementById("lyricsColor");
+    const lyricsShadowEl = document.getElementById("lyricsShadow");
+    const lyricsPositionEl = document.getElementById("lyricsPosition");
+    const lyricsOffsetXEl = document.getElementById("lyricsOffsetX");
+    const lyricsOffsetYEl = document.getElementById("lyricsOffsetY");
+    const lyricsAlignEl = document.getElementById("lyricsAlign");
+    const lyricsRotationEl = document.getElementById("lyricsRotation");
+    const syncNextBtn = document.getElementById("syncNextBtn");
+    const clearTimingBtn = document.getElementById("clearTimingBtn");
+    const lrcCurrentTimeEl = document.getElementById("lrcCurrentTime");
+    const lrcLinesCountEl = document.getElementById("lrcLinesCount");
+
+    // Progress
+    const showProgressBarEl = document.getElementById("showProgressBar");
+    const progressStyleEl = document.getElementById("progressStyle");
+    const trackColorEl = document.getElementById("trackColor");
+    const progressColorEl = document.getElementById("progressColor");
+    const progressScaleEl = document.getElementById("progressScale");
+    const progressGlowBlurEl = document.getElementById("progressGlowBlur");
+    const progressPositionEl = document.getElementById("progressPosition");
+
+    const qualitySelectEl = document.getElementById("qualitySelect");
+
+    // ========= AUDIO & ANALYSER =========
+    let audioCtx = null;
+    let analyser = null;
+    let sourceNode = null;
+    let animationId = null;
+
+    // Recording
+    let mediaRecorder = null;
+    let recordedChunks = [];
+    let isRecording = false;
+
+    // Background image
+    let bgImage = null;
+    let bgImageLoaded = false;
+
+    // LRC entries
+    let lrcEntries = [];
+
+    // ========= SETTINGS =========
+    const settings = {
+      aspectRatio: "16:9",
+      bgType: "color",
+      bgColor: "#020617",
+      effectEnabled: false,
+      pulseIntensity: 0.3,
+      main: {
+        show: false,
+        text: "",
+        font: "system-ui",
+        size: 28,
+        color: "#e5e7eb",
+        shadow: true,
+        x: 0.5,
+        y: 0.20
+      },
+      sub: {
+        show: false,
+        text: "",
+        font: "system-ui",
+        size: 20,
+        color: "#9ca3af",
+        shadow: true,
+        x: 0.5,
+        y: 0.28
+      },
+      tagline: {
+        show: false,
+        text: "",
+        font: "system-ui",
+        size: 14,
+        color: "#cbd5f5",
+        shadow: true,
+        x: 0.5,
+        y: 0.88
+      },
+      label: {
+        show: false,
+        text: "",
+        font: "system-ui",
+        size: 13,
+        color: "#fef9c3",
+        shadow: true,
+        x: 0.08,
+        y: 0.10
+      },
+      lyrics: {
+        show: false,
+        text: "",
+        font: "system-ui",
+        size: 18,
+        color: "#f9fafb",
+        shadow: true,
+        position: "bottom",
+        offsetX: 0,
+        offsetY: -40,
+        align: "center",
+        rotation: 0
+      },
+      progress: {
+        show: false,
+        style: "line",
+        trackColor: "#1f2937",
+        color: "#22c55e",
+        scale: 1.0,
+        glowBlur: 12,
+        position: "bottom"
+      }
+    };
+
+    // ========= UTIL =========
+    function formatTime(seconds) {
+      if (!isFinite(seconds)) return "0:00";
+      const m = Math.floor(seconds / 60);
+      const s = Math.floor(seconds % 60);
+      return m + ":" + s.toString().padStart(2, "0");
+    }
+
+    function formatLrcTimeTag(seconds) {
+      if (!isFinite(seconds)) seconds = 0;
+      const m = Math.floor(seconds / 60);
+      const s = Math.floor(seconds % 60);
+      const cs = Math.floor((seconds - Math.floor(seconds)) * 100);
+      return `[${m.toString().padStart(2, "0")}:${s
+        .toString()
+        .padStart(2, "0")}.${cs.toString().padStart(2, "0")}]`;
+    }
+
+    function getAspectRatioValue() {
+      if (settings.aspectRatio === "1:1") return 1;
+      if (settings.aspectRatio === "9:16") return 9 / 16;
+      return 16 / 9;
+    }
+
+    function resizeCanvas() {
+      const wrapper = canvas.parentElement;
+      const rect = wrapper.getBoundingClientRect();
+      const wrapperW = rect.width;
+      const wrapperH = rect.height;
+      const ar = getAspectRatioValue();
+
+      let targetW = wrapperW;
+      let targetH = wrapperW / ar;
+      if (targetH > wrapperH) {
+        targetH = wrapperH;
+        targetW = targetH * ar;
+      }
+
+      canvas.style.width = targetW + "px";
+      canvas.style.height = targetH + "px";
+
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = targetW * dpr;
+      canvas.height = targetH * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    window.addEventListener("resize", resizeCanvas);
+
+    // ========= TABS =========
+    tabButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const tab = btn.dataset.tab;
+        tabButtons.forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        tabPanels.forEach((panel) => {
+          panel.classList.toggle("active", panel.id === "tab-" + tab);
+        });
+      });
+    });
+
+    // ========= LOAD AUDIO =========
+    fileInput.addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const url = URL.createObjectURL(file);
+      fileNameLabel.textContent = file.name;
+      centerMessage.style.display = "none";
+
+      audio.src = url;
+      audio.load();
+
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+
+      if (!sourceNode) {
+        analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 2048;
+        analyser.smoothingTimeConstant = WAVE.smoothing;
+
+        sourceNode = audioCtx.createMediaElementSource(audio);
+        sourceNode.connect(analyser);
+        analyser.connect(audioCtx.destination);
+      }
+
+      playPauseBtn.disabled = false;
+      recordBtn.disabled = false;
+
+      if (!animationId) {
+        resizeCanvas();
+        renderLoop();
+      }
+    });
+
+    // ========= VIDEO BACKGROUND LOAD =========
+    bgVideoInputEl.addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) {
+        bgVideoEl.removeAttribute("src");
+        bgVideoEl.load();
+        return;
+      }
+      const url = URL.createObjectURL(file);
+      bgVideoEl.src = url;
+      bgVideoEl.load();
+    });
+
+    // ========= AUDIO CONTROLS =========
+    playPauseBtn.addEventListener("click", async () => {
+      if (!audio.src) return;
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === "suspended") await audioCtx.resume();
+
+      if (audio.paused) {
+        audio.play();
+        if (settings.bgType === "video" && bgVideoEl.src) {
+          bgVideoEl.currentTime = audio.currentTime;
+          bgVideoEl.play().catch(() => {});
+        }
+        playPauseBtn.textContent = "⏸";
+      } else {
+        audio.pause();
+        if (!bgVideoEl.paused) bgVideoEl.pause();
+        playPauseBtn.textContent = "▶";
+      }
+    });
+
+    audio.addEventListener("timeupdate", () => {
+      if (!audio.duration) return;
+      const percent = (audio.currentTime / audio.duration) * 100;
+      seekBar.value = percent;
+      timeLabel.textContent =
+        formatTime(audio.currentTime) + " / " + formatTime(audio.duration);
+      updateLrcStatusLabels();
+    });
+
+    audio.addEventListener("ended", () => {
+      playPauseBtn.textContent = "▶";
+      if (!bgVideoEl.paused) bgVideoEl.pause();
+    });
+
+    seekBar.addEventListener("input", () => {
+      if (!audio.duration) return;
+      const percent = seekBar.value / 100;
+      const t = percent * audio.duration;
+      audio.currentTime = t;
+      if (settings.bgType === "video" && bgVideoEl.src) {
+        bgVideoEl.currentTime = t;
+      }
+      updateLrcStatusLabels();
+    });
+
+    // ========= SETTINGS BINDINGS =========
+    // Background / Canvas
+    backgroundColorEl.addEventListener("input", () => {
+      settings.bgColor = backgroundColorEl.value;
+    });
+
+    bgTypeRadios.forEach((r) =>
+      r.addEventListener("change", () => {
+        if (r.checked) settings.bgType = r.value;
+        if (settings.bgType !== "video" && !bgVideoEl.paused) {
+          bgVideoEl.pause();
+        }
+      })
+    );
+
+    bgImageInputEl.addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) {
+        bgImage = null;
+        bgImageLoaded = false;
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          bgImage = img;
+          bgImageLoaded = true;
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    aspectRatioEl.addEventListener("change", () => {
+      settings.aspectRatio = aspectRatioEl.value;
+      resizeCanvas();
+    });
+
+    // Effect
+    effectEnabledEl.addEventListener("change", () => {
+      settings.effectEnabled = effectEnabledEl.checked;
+    });
+    pulseIntensityEl.addEventListener("input", () => {
+      settings.pulseIntensity = parseFloat(pulseIntensityEl.value);
+    });
+
+    // Text: main
+    showMainTitleEl.addEventListener("change", () => {
+      settings.main.show = showMainTitleEl.checked;
+    });
+    mainTitleEl.addEventListener("input", () => {
+      settings.main.text = mainTitleEl.value;
+    });
+    mainFontEl.addEventListener("change", () => {
+      settings.main.font = mainFontEl.value;
+    });
+    mainSizeEl.addEventListener("input", () => {
+      settings.main.size = parseInt(mainSizeEl.value, 10);
+    });
+    mainColorEl.addEventListener("input", () => {
+      settings.main.color = mainColorEl.value;
+    });
+    mainShadowEl.addEventListener("change", () => {
+      settings.main.shadow = mainShadowEl.checked;
+    });
+
+    // Text: subtitle
+    showSubtitleEl.addEventListener("change", () => {
+      settings.sub.show = showSubtitleEl.checked;
+    });
+    subtitleEl.addEventListener("input", () => {
+      settings.sub.text = subtitleEl.value;
+    });
+    subFontEl.addEventListener("change", () => {
+      settings.sub.font = subFontEl.value;
+    });
+    subSizeEl.addEventListener("input", () => {
+      settings.sub.size = parseInt(subSizeEl.value, 10);
+    });
+    subColorEl.addEventListener("input", () => {
+      settings.sub.color = subColorEl.value;
+    });
+    subShadowEl.addEventListener("change", () => {
+      settings.sub.shadow = subShadowEl.checked;
+    });
+
+    // Text: tagline
+    showTaglineEl.addEventListener("change", () => {
+      settings.tagline.show = showTaglineEl.checked;
+    });
+    taglineTextEl.addEventListener("input", () => {
+      settings.tagline.text = taglineTextEl.value;
+    });
+    taglineFontEl.addEventListener("change", () => {
+      settings.tagline.font = taglineFontEl.value;
+    });
+    taglineSizeEl.addEventListener("input", () => {
+      settings.tagline.size = parseInt(taglineSizeEl.value, 10);
+    });
+    taglineColorEl.addEventListener("input", () => {
+      settings.tagline.color = taglineColorEl.value;
+    });
+    taglineShadowEl.addEventListener("change", () => {
+      settings.tagline.shadow = taglineShadowEl.checked;
+    });
+
+    // Text: label
+    showLabelEl.addEventListener("change", () => {
+      settings.label.show = showLabelEl.checked;
+    });
+    labelTextEl.addEventListener("input", () => {
+      settings.label.text = labelTextEl.value;
+    });
+    labelFontEl.addEventListener("change", () => {
+      settings.label.font = labelFontEl.value;
+    });
+    labelSizeEl.addEventListener("input", () => {
+      settings.label.size = parseInt(labelSizeEl.value, 10);
+    });
+    labelColorEl.addEventListener("input", () => {
+      settings.label.color = labelColorEl.value;
+    });
+    labelShadowEl.addEventListener("change", () => {
+      settings.label.shadow = labelShadowEl.checked;
+    });
+
+    // Lyrics
+    showLyricsEl.addEventListener("change", () => {
+      settings.lyrics.show = showLyricsEl.checked;
+    });
+    lyricsTextEl.addEventListener("input", () => {
+      settings.lyrics.text = lyricsTextEl.value;
+      parseLrcFromTextarea();
+    });
+    lyricsFontEl.addEventListener("change", () => {
+      settings.lyrics.font = lyricsFontEl.value;
+    });
+    lyricsSizeEl.addEventListener("input", () => {
+      settings.lyrics.size = parseInt(lyricsSizeEl.value, 10);
+    });
+    lyricsColorEl.addEventListener("input", () => {
+      settings.lyrics.color = lyricsColorEl.value;
+    });
+    lyricsShadowEl.addEventListener("change", () => {
+      settings.lyrics.shadow = lyricsShadowEl.checked;
+    });
+    lyricsPositionEl.addEventListener("change", () => {
+      settings.lyrics.position = lyricsPositionEl.value;
+    });
+    lyricsOffsetXEl.addEventListener("input", () => {
+      settings.lyrics.offsetX = parseInt(lyricsOffsetXEl.value, 10);
+    });
+    lyricsOffsetYEl.addEventListener("input", () => {
+      settings.lyrics.offsetY = parseInt(lyricsOffsetYEl.value, 10);
+    });
+    lyricsAlignEl.addEventListener("change", () => {
+      settings.lyrics.align = lyricsAlignEl.value;
+    });
+    lyricsRotationEl.addEventListener("input", () => {
+      settings.lyrics.rotation = parseInt(lyricsRotationEl.value, 10);
+    });
+
+    // Progress
+    showProgressBarEl.addEventListener("change", () => {
+      settings.progress.show = showProgressBarEl.checked;
+    });
+    progressStyleEl.addEventListener("change", () => {
+      settings.progress.style = progressStyleEl.value;
+    });
+    trackColorEl.addEventListener("input", () => {
+      settings.progress.trackColor = trackColorEl.value;
+    });
+    progressColorEl.addEventListener("input", () => {
+      settings.progress.color = progressColorEl.value;
+    });
+    progressScaleEl.addEventListener("input", () => {
+      settings.progress.scale = parseFloat(progressScaleEl.value);
+    });
+    progressGlowBlurEl.addEventListener("input", () => {
+      settings.progress.glowBlur = parseFloat(progressGlowBlurEl.value);
+    });
+    progressPositionEl.addEventListener("change", () => {
+      settings.progress.position = progressPositionEl.value;
+    });
+
+    // RESET
+    resetBtn.addEventListener("click", () => {
+      location.reload();
+    });
+
+    // ========= LRC PARSE / STATUS =========
+    function parseLrcFromTextarea() {
+      const text = lyricsTextEl.value || "";
+      const lines = text.split(/\r?\n/);
+      const entries = [];
+      const regex = /^\s*\[(\d{1,2}):(\d{2})(?:\.(\d{1,2}))?\]\s*(.*)$/;
+
+      for (const line of lines) {
+        const trimmed = line.trim();
+        if (!trimmed) continue;
+
+        const match = trimmed.match(regex);
+        if (match) {
+          const min = parseInt(match[1], 10);
+          const sec = parseInt(match[2], 10);
+          const cs = match[3] ? parseInt(match[3], 10) : 0;
+          const time = min * 60 + sec + cs / 100;
+          const textPart = match[4] || "";
+          entries.push({ time, text: textPart });
+        } else {
+          entries.push({ time: null, text: trimmed });
+        }
+      }
+
+      lrcEntries = entries;
+      updateLrcStatusLabels();
+    }
+
+    function updateLyricsTextareaFromEntries() {
+      const lines = lrcEntries.map((entry) => {
+        if (entry.time != null) {
+          return formatLrcTimeTag(entry.time) + " " + entry.text;
+        } else {
+          return entry.text;
+        }
+      });
+      lyricsTextEl.value = lines.join("\n");
+      settings.lyrics.text = lyricsTextEl.value;
+    }
+
+    function updateLrcStatusLabels() {
+      const t = audio.currentTime || 0;
+      lrcCurrentTimeEl.textContent = formatLrcTimeTag(t);
+      lrcLinesCountEl.textContent = lrcEntries.length + " lines";
+    }
+
+    function getCurrentLrcLine(currentTime) {
+      if (!lrcEntries.length) return null;
+      const timed = lrcEntries
+        .filter((e) => e.time != null)
+        .sort((a, b) => a.time - b.time);
+      if (!timed.length) return null;
+
+      let current = null;
+      for (let i = 0; i < timed.length; i++) {
+        if (timed[i].time <= currentTime + 0.01) {
+          current = timed[i];
+        } else {
+          break;
+        }
+      }
+      return current ? current.text : null;
+    }
+
+    syncNextBtn.addEventListener("click", () => {
+      if (!audio.src) {
+        alert("กรุณาอัปโหลดไฟล์เสียงก่อน");
+        return;
+      }
+
+      // ถ้ายังไม่มี entries ให้แตกบรรทัดจาก textarea ก่อน
+      if (!lrcEntries.length) {
+        const lines = (lyricsTextEl.value || "").split(/\r?\n/);
+        const entries = [];
+        for (const line of lines) {
+          const trimmed = line.trim();
+          if (!trimmed) continue;
+          entries.push({ time: null, text: trimmed });
+        }
+        lrcEntries = entries;
+      } else {
+        parseLrcFromTextarea();
+      }
+
+      const idx = lrcEntries.findIndex(
+        (e) => e.text.trim() !== "" && e.time == null
+      );
+      if (idx === -1) {
+        alert("ทุกบรรทัดมีเวลาแล้ว");
+        return;
+      }
+
+      lrcEntries[idx].time = audio.currentTime || 0;
+      updateLyricsTextareaFromEntries();
+      parseLrcFromTextarea();
+      updateLrcStatusLabels();
+    });
+
+    clearTimingBtn.addEventListener("click", () => {
+      parseLrcFromTextarea();
+      lrcEntries.forEach((e) => {
+        e.time = null;
+      });
+      updateLyricsTextareaFromEntries();
+      parseLrcFromTextarea();
+      updateLrcStatusLabels();
+    });
+
+    // ========= DRAW HELPERS =========
+    function drawBackground(width, height) {
+      if (settings.bgType === "video" && bgVideoEl.readyState >= 2) {
+        const video = bgVideoEl;
+        const vidW = video.videoWidth;
+        const vidH = video.videoHeight;
+        if (vidW && vidH) {
+          const vidAR = vidW / vidH;
+          const canvasAR = width / height;
+          let drawW, drawH, offsetX, offsetY;
+          if (canvasAR > vidAR) {
+            drawW = width;
+            drawH = width / vidAR;
+            offsetX = 0;
+            offsetY = (height - drawH) / 2;
+          } else {
+            drawH = height;
+            drawW = height * vidAR;
+            offsetX = (width - drawW) / 2;
+            offsetY = 0;
+          }
+          ctx.drawImage(video, offsetX, offsetY, drawW, drawH);
+          return;
+        }
+      }
+
+      if (settings.bgType === "image" && bgImage && bgImageLoaded) {
+        const img = bgImage;
+        const imgAR = img.width / img.height;
+        const canvasAR = width / height;
+        let drawW, drawH, offsetX, offsetY;
+        if (canvasAR > imgAR) {
+          drawW = width;
+          drawH = width / imgAR;
+          offsetX = 0;
+          offsetY = (height - drawH) / 2;
+        } else {
+          drawH = height;
+          drawW = height * imgAR;
+          offsetX = (width - drawW) / 2;
+          offsetY = 0;
+        }
+        ctx.drawImage(img, offsetX, offsetY, drawW, drawH);
+      } else {
+        ctx.fillStyle = settings.bgColor;
+        ctx.fillRect(0, 0, width, height);
+      }
+    }
+
+    function applyTextShadow(enabled) {
+      if (enabled) {
+        ctx.shadowColor = "rgba(0,0,0,0.9)";
+        ctx.shadowBlur = 8;
+      } else {
+        ctx.shadowBlur = 0;
+      }
+    }
+
+    function drawTextBlockNorm(cfg, width, height) {
+      if (!cfg.show || !cfg.text) return;
+      ctx.fillStyle = cfg.color;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.font = `${cfg.size}px ${cfg.font}`;
+      applyTextShadow(cfg.shadow);
+
+      const cx = cfg.x * width;
+      const cy = cfg.y * height;
+
+      const lines = cfg.text.split("\n");
+      const lineHeight = cfg.size * 1.2;
+      const startY = cy - ((lines.length - 1) * lineHeight) / 2;
+      lines.forEach((line, i) => {
+        ctx.fillText(line.trim(), cx, startY + i * lineHeight);
+      });
+
+      ctx.shadowBlur = 0;
+    }
+
+    function getLyricsBase(width, height) {
+      let baseY;
+      if (settings.lyrics.position === "top") baseY = height * 0.15;
+      else if (settings.lyrics.position === "center") baseY = height * 0.5;
+      else baseY = height * 0.85;
+      const baseX = width / 2;
+      return { baseX, baseY };
+    }
+
+    function getLyricsCenter(width, height) {
+      const { baseX, baseY } = getLyricsBase(width, height);
+      return {
+        cx: baseX + settings.lyrics.offsetX,
+        cy: baseY + settings.lyrics.offsetY
+      };
+    }
+
+    function drawLyrics(width, height) {
+      if (!settings.lyrics.show) return;
+
+      // ตัดสินใจว่าใช้ LRC หรือใช้บล็อกเต็ม
+      let textToDraw = "";
+      const timedText =
+        lrcEntries.length && isFinite(audio.currentTime)
+          ? getCurrentLrcLine(audio.currentTime || 0)
+          : null;
+
+      if (timedText && timedText.trim()) {
+        textToDraw = timedText;
+      } else if ((lyricsTextEl.value || "").trim() && lrcEntries.length === 0) {
+        textToDraw = lyricsTextEl.value;
+      } else if ((settings.lyrics.text || "").trim() && lrcEntries.length === 0) {
+        textToDraw = settings.lyrics.text;
+      }
+
+      if (!textToDraw.trim()) return;
+
+      const cfg = settings.lyrics;
+      const lines = textToDraw.split("\n");
+      const lineHeight = cfg.size * 1.2;
+      const totalHeight = lineHeight * lines.length;
+
+      const { cx, cy } = getLyricsCenter(width, height);
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate((cfg.rotation * Math.PI) / 180);
+      ctx.font = `${cfg.size}px ${cfg.font}`;
+      ctx.fillStyle = cfg.color;
+      applyTextShadow(cfg.shadow);
+
+      ctx.textAlign = cfg.align;
+      ctx.textBaseline = "middle";
+
+      const startY = - (totalHeight - lineHeight) / 2;
+      lines.forEach((line, i) => {
+        ctx.fillText(line.trim(), 0, startY + i * lineHeight);
+      });
+
+      ctx.shadowBlur = 0;
+      ctx.restore();
+    }
+
+    // ========= RENDER LOOP =========
+    function renderLoop() {
+      animationId = requestAnimationFrame(renderLoop);
+
+      const width = canvas.clientWidth;
+      const height = canvas.clientHeight;
+
+      ctx.clearRect(0, 0, width, height);
+      drawBackground(width, height);
+
+      // Wave
+      if (analyser) {
+        const bufferLength = analyser.frequencyBinCount;
+        const dataArray = new Uint8Array(bufferLength);
+        analyser.getByteFrequencyData(dataArray);
+
+        const barWidth = WAVE.barWidth;
+        const gap = 2;
+        const totalBarSpace = barWidth + gap;
+        const barCount = Math.floor(width / totalBarSpace);
+
+        const fillStyle = WAVE.color;
+        ctx.strokeStyle = fillStyle;
+
+        ctx.shadowColor = WAVE.glowColor;
+        ctx.shadowBlur = WAVE.glowBlur;
+
+        let centerY = height * 0.6; // fixed position
+
+        if (WAVE.styleType === "bars") {
+          ctx.fillStyle = fillStyle;
+          for (let i = 0; i < barCount; i++) {
+            const dataIndex = Math.floor((i / barCount) * bufferLength);
+            const v = dataArray[dataIndex] / 255;
+            const barHeight = v * height * 0.45 * WAVE.height;
+            const x = i * totalBarSpace;
+
+            const y = centerY - barHeight;
+            ctx.fillRect(x, y, barWidth, barHeight * 2);
+          }
+        } else {
+          // line wave
+          ctx.beginPath();
+          const step = width / barCount;
+          for (let i = 0; i < barCount; i++) {
+            const dataIndex = Math.floor((i / barCount) * bufferLength);
+            const v = dataArray[dataIndex] / 255;
+            const amp = v * height * 0.4 * WAVE.height;
+            const x = i * step;
+            const y = centerY - amp + amp;
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.lineWidth = barWidth * 0.6;
+          ctx.stroke();
+        }
+
+        ctx.shadowBlur = 0;
+
+        // Effect layer (pulse)
+        if (settings.effectEnabled) {
+          const rms =
+            dataArray.reduce((sum, val) => sum + val * val, 0) /
+            (dataArray.length * 255 * 255);
+          const pulse =
+            Math.min(1, rms * 80) * settings.pulseIntensity;
+          ctx.fillStyle = "rgba(148,163,184," + pulse + ")";
+          ctx.fillRect(0, 0, width, height);
+        }
+      }
+
+      // Text overlays
+      drawTextBlockNorm(settings.main, width, height);
+      drawTextBlockNorm(settings.sub, width, height);
+      drawTextBlockNorm(settings.tagline, width, height);
+      drawTextBlockNorm(settings.label, width, height);
+
+      // Lyrics
+      drawLyrics(width, height);
+
+      // Progress bar
+      if (settings.progress.show && audio.duration) {
+        const pCfg = settings.progress;
+        const progress = audio.currentTime / audio.duration;
+        const thickness = 4 * pCfg.scale;
+        const y =
+          pCfg.position === "top"
+            ? thickness * 2
+            : height - thickness * 2;
+
+        ctx.save();
+        ctx.shadowColor = pCfg.color;
+        ctx.shadowBlur = pCfg.glowBlur;
+
+        ctx.fillStyle = pCfg.trackColor;
+        if (pCfg.style === "bar") {
+          ctx.fillRect(0, y - thickness / 2, width, thickness);
+        } else {
+          ctx.fillRect(0, y - thickness / 4, width, thickness / 2);
+        }
+
+        ctx.fillStyle = pCfg.color;
+        const pw = width * progress;
+        if (pCfg.style === "bar") {
+          ctx.fillRect(0, y - thickness / 2, pw, thickness);
+        } else {
+          ctx.fillRect(0, y - thickness / 4, pw, thickness / 2);
+        }
+
+        ctx.restore();
+      }
+    }
+
+    // ========= DRAG TO MOVE (Main/Sub/Tagline/Label/Lyrics) =========
+    let isDragging = false;
+    let dragTarget = null; // 'main' | 'sub' | 'tagline' | 'label' | 'lyrics'
+    let dragOffsetX = 0;
+    let dragOffsetY = 0;
+
+    function hitTestBlock(cfg, x, y, width, height) {
+      if (!cfg.show || !cfg.text) return null;
+
+      ctx.save();
+      ctx.font = `${cfg.size}px ${cfg.font}`;
+      const lines = cfg.text.split("\n");
+      let maxWidth = 0;
+      lines.forEach((line) => {
+        const w = ctx.measureText(line.trim()).width;
+        if (w > maxWidth) maxWidth = w;
+      });
+      const lineHeight = cfg.size * 1.2;
+      const totalHeight = lineHeight * lines.length;
+      const cx = cfg.x * width;
+      const cy = cfg.y * height;
+      const halfW = maxWidth / 2 + 10;
+      const halfH = totalHeight / 2 + 8;
+      const inside =
+        x >= cx - halfW &&
+        x <= cx + halfW &&
+        y >= cy - halfH &&
+        y <= cy + halfH;
+      ctx.restore();
+      if (!inside) return null;
+      return { cx, cy };
+    }
+
+    function hitTestLyricsBlock(x, y, width, height) {
+      if (!settings.lyrics.show) return null;
+
+      // ใช้ข้อความเดียวกับที่กำลังจะแสดง
+      let textToTest = "";
+      const timedText =
+        lrcEntries.length && isFinite(audio.currentTime)
+          ? getCurrentLrcLine(audio.currentTime || 0)
+          : null;
+
+      if (timedText && timedText.trim()) {
+        textToTest = timedText;
+      } else if ((lyricsTextEl.value || "").trim() && lrcEntries.length === 0) {
+        textToTest = lyricsTextEl.value;
+      } else if ((settings.lyrics.text || "").trim() && lrcEntries.length === 0) {
+        textToTest = settings.lyrics.text;
+      }
+
+      if (!textToTest.trim()) return null;
+
+      ctx.save();
+      ctx.font = `${settings.lyrics.size}px ${settings.lyrics.font}`;
+      const lines = textToTest.split("\n");
+      let maxWidth = 0;
+      lines.forEach((line) => {
+        const w = ctx.measureText(line.trim()).width;
+        if (w > maxWidth) maxWidth = w;
+      });
+      const lineHeight = settings.lyrics.size * 1.2;
+      const totalHeight = lineHeight * lines.length;
+
+      const { cx, cy } = getLyricsCenter(width, height);
+      const halfW = maxWidth / 2 + 10;
+      const halfH = totalHeight / 2 + 8;
+
+      const inside =
+        x >= cx - halfW &&
+        x <= cx + halfW &&
+        y >= cy - halfH &&
+        y <= cy + halfH;
+      ctx.restore();
+      if (!inside) return null;
+      return { cx, cy };
+    }
+
+    canvas.addEventListener("mousedown", (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      const width = canvas.clientWidth;
+      const height = canvas.clientHeight;
+
+      isDragging = false;
+      dragTarget = null;
+
+      // ลำดับการเช็ค: Label > Tagline > Sub > Main
+      const order = ["label", "tagline", "sub", "main"];
+      for (const key of order) {
+        const cfg = settings[key];
+        const hit = hitTestBlock(cfg, x, y, width, height);
+        if (hit) {
+          isDragging = true;
+          dragTarget = key;
+          dragOffsetX = x - hit.cx;
+          dragOffsetY = y - hit.cy;
+          return;
+        }
+      }
+
+      // ถ้ายังไม่เจอ ลองเช็ค lyrics
+      const hitLy = hitTestLyricsBlock(x, y, width, height);
+      if (hitLy) {
+        isDragging = true;
+        dragTarget = "lyrics";
+        dragOffsetX = x - hitLy.cx;
+        dragOffsetY = y - hitLy.cy;
+      }
+    });
+
+    window.addEventListener("mousemove", (e) => {
+      if (!isDragging || !dragTarget) return;
+      const rect = canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      const width = canvas.clientWidth;
+      const height = canvas.clientHeight;
+
+      const margin = 20;
+
+      if (dragTarget === "lyrics") {
+        const { baseX, baseY } = getLyricsBase(width, height);
+        let newCx = x - dragOffsetX;
+        let newCy = y - dragOffsetY;
+        newCx = Math.max(margin, Math.min(width - margin, newCx));
+        newCy = Math.max(margin, Math.min(height - margin, newCy));
+        settings.lyrics.offsetX = newCx - baseX;
+        settings.lyrics.offsetY = newCy - baseY;
+        lyricsOffsetXEl.value = settings.lyrics.offsetX;
+        lyricsOffsetYEl.value = settings.lyrics.offsetY;
+      } else {
+        const cfg = settings[dragTarget];
+        let newCx = x - dragOffsetX;
+        let newCy = y - dragOffsetY;
+        newCx = Math.max(margin, Math.min(width - margin, newCx));
+        newCy = Math.max(margin, Math.min(height - margin, newCy));
+        cfg.x = newCx / width;
+        cfg.y = newCy / height;
+      }
+    });
+
+    window.addEventListener("mouseup", () => {
+      isDragging = false;
+      dragTarget = null;
+    });
+
+    // ========= PRESETS =========
+    function applyPreset(name) {
+      if (name === "yt-lofi") {
+        settings.aspectRatio = "16:9";
+        aspectRatioEl.value = "16:9";
+        resizeCanvas();
+
+        settings.main.show = true;
+        showMainTitleEl.checked = true;
+        settings.main.x = 0.5;
+        settings.main.y = 0.18;
+
+        settings.sub.show = true;
+        showSubtitleEl.checked = true;
+        settings.sub.x = 0.5;
+        settings.sub.y = 0.26;
+
+        settings.tagline.show = true;
+        showTaglineEl.checked = true;
+        settings.tagline.x = 0.5;
+        settings.tagline.y = 0.88;
+
+        settings.label.show = true;
+        showLabelEl.checked = true;
+        settings.label.x = 0.08;
+        settings.label.y = 0.10;
+
+        settings.progress.show = true;
+        showProgressBarEl.checked = true;
+        settings.progress.style = "line";
+        progressStyleEl.value = "line";
+        settings.progress.position = "bottom";
+        progressPositionEl.value = "bottom";
+
+        settings.lyrics.position = "bottom";
+        lyricsPositionEl.value = "bottom";
+        settings.lyrics.offsetX = 0;
+        settings.lyrics.offsetY = -40;
+        lyricsOffsetXEl.value = "0";
+        lyricsOffsetYEl.value = "-40";
+      }
+
+      if (name === "tiktok") {
+        settings.aspectRatio = "9:16";
+        aspectRatioEl.value = "9:16";
+        resizeCanvas();
+
+        settings.main.show = true;
+        showMainTitleEl.checked = true;
+        settings.main.x = 0.5;
+        settings.main.y = 0.12;
+
+        settings.sub.show = true;
+        showSubtitleEl.checked = true;
+        settings.sub.x = 0.5;
+        settings.sub.y = 0.20;
+
+        settings.tagline.show = true;
+        showTaglineEl.checked = true;
+        settings.tagline.x = 0.5;
+        settings.tagline.y = 0.80;
+
+        settings.label.show = true;
+        showLabelEl.checked = true;
+        settings.label.x = 0.15;
+        settings.label.y = 0.10;
+
+        settings.progress.show = true;
+        showProgressBarEl.checked = true;
+        settings.progress.style = "bar";
+        progressStyleEl.value = "bar";
+        settings.progress.position = "bottom";
+        progressPositionEl.value = "bottom";
+
+        settings.lyrics.position = "center";
+        lyricsPositionEl.value = "center";
+        settings.lyrics.offsetX = 0;
+        settings.lyrics.offsetY = 80;
+        lyricsOffsetXEl.value = "0";
+        lyricsOffsetYEl.value = "80";
+      }
+
+      if (name === "square-lyrics") {
+        settings.aspectRatio = "1:1";
+        aspectRatioEl.value = "1:1";
+        resizeCanvas();
+
+        settings.main.show = true;
+        showMainTitleEl.checked = true;
+        settings.main.x = 0.5;
+        settings.main.y = 0.18;
+
+        settings.sub.show = true;
+        showSubtitleEl.checked = true;
+        settings.sub.x = 0.5;
+        settings.sub.y = 0.26;
+
+        settings.tagline.show = false;
+        showTaglineEl.checked = false;
+
+        settings.label.show = true;
+        showLabelEl.checked = true;
+        settings.label.x = 0.10;
+        settings.label.y = 0.10;
+
+        settings.lyrics.show = true;
+        showLyricsEl.checked = true;
+        settings.lyrics.position = "bottom";
+        lyricsPositionEl.value = "bottom";
+        settings.lyrics.offsetX = 0;
+        settings.lyrics.offsetY = -60;
+        lyricsOffsetXEl.value = "0";
+        lyricsOffsetYEl.value = "-60";
+
+        settings.progress.show = false;
+        showProgressBarEl.checked = false;
+      }
+    }
+
+    presetButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const presetName = btn.dataset.preset;
+        applyPreset(presetName);
+      });
+    });
+
+    // ========= RECORD / EXPORT =========
+    recordBtn.addEventListener("click", async () => {
+      if (!audio.src) return;
+
+      if (!isRecording) {
+        const fpsInput = document.querySelector('input[name="fps"]:checked');
+        const fps = fpsInput ? parseInt(fpsInput.value, 10) : 30;
+        const bitrate = parseInt(qualitySelectEl.value, 10);
+
+        const canvasStream = canvas.captureStream(fps);
+        let audioStream;
+
+        if (audio.captureStream) audioStream = audio.captureStream();
+        else if (audio.mozCaptureStream) audioStream = audio.mozCaptureStream();
+        else {
+          alert("เบราว์เซอร์นี้ไม่รองรับการอัดเสียงจาก audio element");
+          return;
+        }
+
+        const combined = new MediaStream();
+        canvasStream.getVideoTracks().forEach((t) => combined.addTrack(t));
+        audioStream.getAudioTracks().forEach((t) => combined.addTrack(t));
+
+        try {
+          mediaRecorder = new MediaRecorder(combined, {
+            mimeType: "video/webm",
+            videoBitsPerSecond: bitrate
+          });
+        } catch (err) {
+          console.error(err);
+          alert("ไม่สามารถเริ่มบันทึกได้ (MediaRecorder error)");
+          return;
+        }
+
+        recordedChunks = [];
+        mediaRecorder.ondataavailable = (e) => {
+          if (e.data.size > 0) recordedChunks.push(e.data);
+        };
+
+        mediaRecorder.onstop = () => {
+          const blob = new Blob(recordedChunks, { type: "video/webm" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = "wavegen-output.webm";
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          URL.revokeObjectURL(url);
+          recordedChunks = [];
+          recordBtn.textContent = "● START RECORD / EXPORT";
+          isRecording = false;
+        };
+
+        mediaRecorder.start();
+
+        if (audioCtx && audioCtx.state === "suspended") {
+          await audioCtx.resume();
+        }
+        audio.currentTime = 0;
+        audio.play();
+        if (settings.bgType === "video" && bgVideoEl.src) {
+          bgVideoEl.currentTime = 0;
+          bgVideoEl.play().catch(() => {});
+        }
+        playPauseBtn.textContent = "⏸";
+
+        recordBtn.textContent = "■ STOP & EXPORT";
+        isRecording = true;
+      } else {
+        mediaRecorder.stop();
+        audio.pause();
+        if (!bgVideoEl.paused) bgVideoEl.pause();
+        playPauseBtn.textContent = "▶";
+      }
+    });
+
+    // ========= INIT =========
+    settings.bgColor = backgroundColorEl.value;
+    settings.aspectRatio = aspectRatioEl.value;
+    resizeCanvas();
+    parseLrcFromTextarea();
+    updateLrcStatusLabels();
+    renderLoop();
+  </script>
+</body>
+</html>
